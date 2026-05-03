@@ -194,6 +194,7 @@ def run_gepa_baseline(
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "wall_clock_seconds": wall_clock_seconds,
             "max_metric_calls": max_metric_calls,
+            "seed_prompt_token_count": _count_tokens(seed_candidate["system_prompt"]),
         },
         "final_test_accuracy": final_test_accuracy,
         "final_prompt": final_prompt_text,

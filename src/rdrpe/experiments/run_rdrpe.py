@@ -250,6 +250,7 @@ def run_rdrpe(
             "model": model_id(settings),
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "wall_clock_seconds": wall_clock_seconds,
+            "seed_prompt_token_count": count_tokens(config.seed_prompt),
             # RDRPE-specific metadata (Phase 9 reporter must tolerate
             # absence of these on the GEPA side):
             "token_budget": resolved_budget,
