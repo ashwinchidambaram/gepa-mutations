@@ -87,8 +87,12 @@ class RDRPEOptimizer:
         token_budget: int,
         seed: int,
         run_dir: Path | str,
+        collector: MetricsCollector | None = None,
     ) -> None:
-        self._collector = MetricsCollector()
+        # Phase 8: optional shared collector so the runner can charge
+        # post-loop test-set evaluation tokens against the same counter
+        # the optimizer used (D5 budget parity with the GEPA baseline).
+        self._collector = collector if collector is not None else MetricsCollector()
         # Wrap both LMs so we can charge their tokens against the budget (D5).
         self._tracked_executor = TrackedLM(
             executor_lm, self._collector, role="task"
@@ -124,6 +128,16 @@ class RDRPEOptimizer:
     # ------------------------------------------------------------------
     # Public entry point.
     # ------------------------------------------------------------------
+
+    @property
+    def collector(self) -> MetricsCollector:
+        """Read-only access to the shared :class:`MetricsCollector`.
+
+        Phase 8 uses this to charge post-loop test-set evaluation tokens
+        against the same counter the optimization loop used, matching the
+        GEPA baseline's D5 budget accounting.
+        """
+        return self._collector
 
     def optimize(self) -> OptimizationResult:
         """Run the loop until budget or stagnation fires."""
