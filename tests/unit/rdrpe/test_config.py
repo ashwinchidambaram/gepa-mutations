@@ -20,3 +20,13 @@ def test_default_yaml_round_trips():
 def test_invalid_compression_prob_rejected():
     with pytest.raises(ValidationError):
         RDRPEConfig(mutation_compression_prob=1.5)
+
+
+def test_invalid_minibatch_size_rejected():
+    with pytest.raises(ValidationError):
+        RDRPEConfig(minibatch_size=1)
+
+
+def test_invalid_top_p_rejected():
+    with pytest.raises(ValidationError):
+        RDRPEConfig(reflector_top_p=0.0)
