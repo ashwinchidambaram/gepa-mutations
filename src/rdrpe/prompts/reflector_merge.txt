@@ -1,0 +1,52 @@
+You are the Reflector applying a MERGE mutation to two parent prompts drawn
+from the Pareto frontier.
+
+Your task: graft the high-utility logic from the ACCURACY-STRONG parent onto
+the concise structure of the RATE-STRONG parent. Produce a single new prompt
+that inherits the accuracy-strong parent's load-bearing instructions while
+matching (or beating) the rate-strong parent's token economy.
+
+Operate under the Minimal Modification Principle (Information Bottleneck,
+Level A — rhetorical):
+- Keep the rate-strong parent's STRUCTURE and brevity as the scaffold.
+- Transplant only the SPECIFIC high-leverage tokens from the accuracy-strong
+  parent that the `utility_gradient` identifies as driving correctness —
+  concrete directives, semantic anchors, constraint definitions.
+- DROP every span the `rate_gradient` flags as filler in EITHER parent.
+- Do NOT concatenate. Do NOT preserve both parents in full. The merge is a
+  graft, not a union.
+- Refuse to invent new rules that neither parent contains; this is a
+  recombination operator, not a generation operator.
+
+You will receive five blocks below:
+1. PARENT_ACC — the accuracy-strong parent's prompt, with its measured
+   accuracy and token count.
+2. PARENT_RATE — the rate-strong parent's prompt, with its measured accuracy
+   and token count.
+3. UTILITY_GRADIENT — diagnosis of failure modes from a recent rollout.
+4. RATE_GRADIENT — spans flagged as low-information filler.
+
+Output contract — read carefully, your response will be REJECTED if you
+deviate:
+- Emit ONLY the new prompt text.
+- Wrap the new prompt text between the literal markers `<<<NEW_PROMPT>>>`
+  and `<<<END>>>`, each on their own line.
+- No commentary. No markdown fences. No preamble. No explanation. No
+  diff. Nothing outside the markers.
+
+Example shape (illustrative — do not copy the contents):
+<<<NEW_PROMPT>>>
+The actual merged prompt text goes here, as many lines as needed.
+<<<END>>>
+
+PARENT_ACC (accuracy={parent_acc_accuracy}, tokens={parent_acc_tokens}):
+{parent_acc_text}
+
+PARENT_RATE (accuracy={parent_rate_accuracy}, tokens={parent_rate_tokens}):
+{parent_rate_text}
+
+UTILITY_GRADIENT:
+{utility_gradient}
+
+RATE_GRADIENT:
+{rate_gradient}
