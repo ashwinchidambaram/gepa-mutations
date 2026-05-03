@@ -89,6 +89,15 @@ class EvaluatorRunner:
         executor_lm: Any,
         parallel_workers: int = 1,
     ) -> None:
+        # _UsageRecordingLM uses a non-thread-safe per-call list to attribute
+        # tokens to each example. Concurrent calls would scramble the order.
+        # Lift this guard once recording is made thread-safe (sequence-numbered
+        # appends + lock, or a per-call context manager).
+        if parallel_workers != 1:
+            raise NotImplementedError(
+                "EvaluatorRunner only supports parallel_workers=1 in v0; "
+                "see _UsageRecordingLM thread-safety note."
+            )
         self.benchmark = benchmark
         self._executor_lm = executor_lm
         self._recording_lm = _UsageRecordingLM(executor_lm)
