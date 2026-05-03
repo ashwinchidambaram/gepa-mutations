@@ -31,6 +31,12 @@ def load_hotpotqa(seed: int = 0) -> BenchmarkData:
             dspy.Example(
                 input=f"Context:\n{context}\n\nQuestion: {item['question']}",
                 answer=item["answer"],
+                # Carry the upstream HotpotQA `type` ('bridge' | 'comparison')
+                # as metadata for D10 task-subset variance / D18 stratified
+                # sampling. NOT included in `with_inputs` because it is
+                # metadata, not a model input — existing consumers reading
+                # `example.input` / `example.answer` are unaffected.
+                type=item["type"],
             ).with_inputs("input")
         )
 
