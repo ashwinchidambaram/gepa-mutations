@@ -38,12 +38,26 @@ def _make_run_dir(benchmark: str, seed: int) -> Path:
     )
 
 
-def _make_lm(settings: Settings, max_tokens: int) -> LM:
-    """Build a stock LM (the same class RDRPE Phase 1 uses)."""
+def _make_task_lm(settings: Settings, max_tokens: int) -> LM:
+    """Build the task-execution LM. Greedy-ish (temp=0.0) for stable evaluation."""
     return LM(
         model=model_id(settings),
         temperature=0.0,
         max_tokens=max_tokens,
+        **api_base_kwargs(settings),
+    )
+
+
+def _make_reflection_lm(settings: Settings, max_tokens: int) -> LM:
+    """Build the reflection LM. Matches RDRPE's :func:`make_reflector` defaults
+    (temperature=0.6, top_p=0.95) so GEPA's reflection stage explores at the
+    same rate as RDRPE's — required for fair head-to-head comparison.
+    """
+    return LM(
+        model=model_id(settings),
+        temperature=0.6,
+        max_tokens=max_tokens,
+        top_p=0.95,
         **api_base_kwargs(settings),
     )
 
@@ -87,9 +101,11 @@ def run_gepa_baseline(
     settings = Settings()  # picks up env vars / .env defaults
 
     # Build LMs and wrap in TrackedLM for token accounting (D5).
+    # Task LM: greedy. Reflection LM: paper-canonical sampling (matches
+    # rdrpe.models.factory.make_reflector for fair head-to-head).
     collector = MetricsCollector()
-    raw_task_lm = _make_lm(settings, task_max_tokens)
-    raw_reflection_lm = _make_lm(settings, reflection_max_tokens)
+    raw_task_lm = _make_task_lm(settings, task_max_tokens)
+    raw_reflection_lm = _make_reflection_lm(settings, reflection_max_tokens)
     task_lm = TrackedLM(raw_task_lm, collector, role="task")
     reflection_lm = TrackedLM(raw_reflection_lm, collector, role="reflection")
 
@@ -149,7 +165,7 @@ def run_gepa_baseline(
     # ``final_test_accuracy`` field. We reuse the SAME collector so test-set
     # tokens count against ``total_tokens_used`` too — this matches D5's
     # "all LM tokens spent during the run" definition.
-    test_lm = TrackedLM(_make_lm(settings, task_max_tokens), collector, role="task")
+    test_lm = TrackedLM(_make_task_lm(settings, task_max_tokens), collector, role="task")
     test_adapter = get_adapter(benchmark, task_lm=test_lm)
     test_batch = test_adapter.evaluate(
         data.test,
