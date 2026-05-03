@@ -1,0 +1,32 @@
+# RDRPE v0 default hyperparameters.
+#
+# Source of truth: src/rdrpe/docs/decisions.md (D1-D21).
+# Each value below cites the decision it implements; do not change without
+# adding a new decision entry to that file.
+
+# Sampling / population (D15)
+minibatch_size: 8
+pareto_pool_max_size: 12
+initial_seed_pool_size: 1
+
+# Reflector (D16, D17)
+reflector_max_tokens: 1024
+reflector_temperature: 0.6
+reflector_top_p: 0.95
+rd_asi_separate_call: true   # D17 — separate LM call for synthesizer
+
+# Mutation mix (D13)
+mutation_compression_prob: 0.7   # vs. 0.3 merge
+
+# Termination (D5, D21)
+budget_currency: total_lm_tokens   # D5 — match GEPA total token spend
+early_stop_stagnant_generations: 10
+
+# Seed (D8)
+seed_prompt: "You are a helpful assistant."
+
+# Run-dir layout (D19)
+run_dir_template: "experiments/04-rdrpe-v0-2026-05/runs/{method}/{benchmark}/seed-{seed}"
+
+# Default seeds (matches repo convention)
+seeds: [42, 123, 456, 789, 1024]
