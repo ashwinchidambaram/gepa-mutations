@@ -1,7 +1,7 @@
 """RDRPE configuration model.
 
 Hyperparameters sourced from ``src/rdrpe/docs/decisions.md`` (D1-D21).
-Defaults mirror ``src/rdrpe/config/default.yaml``; deviations from those
+Defaults mirror ``src/rdrpe/configs/default.yaml``; deviations from those
 defaults must be justified by a corresponding decision-log entry.
 """
 

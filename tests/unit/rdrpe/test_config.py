@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from rdrpe.config import RDRPEConfig
 
-DEFAULT_YAML = Path(__file__).resolve().parents[3] / "src/rdrpe/config/default.yaml"
+DEFAULT_YAML = Path(__file__).resolve().parents[3] / "src/rdrpe/configs/default.yaml"
 
 
 def test_default_yaml_round_trips():

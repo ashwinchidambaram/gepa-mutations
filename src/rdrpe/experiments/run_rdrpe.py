@@ -13,7 +13,7 @@ from pathlib import Path
 
 from rdrpe.config import RDRPEConfig
 
-_DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "default.yaml"
+_DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "default.yaml"
 
 
 def _build_parser() -> argparse.ArgumentParser:
