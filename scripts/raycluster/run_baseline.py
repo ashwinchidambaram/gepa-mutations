@@ -116,109 +116,28 @@ def call_model(
     return text, usage
 
 
+_BASELINE_ADAPTER_CACHE: dict[str, object] = {}
+
+
 def score_example(benchmark_name: str, example, response: str) -> float:
-    """Score a single example response.
+    """Score a single example response via the canonical benchmark adapter.
 
-    Uses lightweight scoring logic matching the evaluators.
+    Delegates to gepa_mutations.benchmarks.evaluators.get_adapter()._score so
+    baseline runs use the SAME scorer as every optimization runner. A previous
+    implementation diverged on hover, livebench, and pupa, inflating or
+    deflating baseline numbers by 0.18-0.36 (see scripts/raycluster/rescore_baselines.py
+    for the empirical audit).
     """
-    answer = str(example.answer).strip().lower() if hasattr(example, "answer") else ""
+    from gepa_mutations.benchmarks.evaluators import get_adapter
 
-    if benchmark_name == "hotpotqa":
-        # Word-boundary containment
-        import re
-        return 1.0 if re.search(r'\b' + re.escape(answer) + r'\b', response.lower()) else 0.0
+    adapter = _BASELINE_ADAPTER_CACHE.get(benchmark_name)
+    if adapter is None:
+        # task_lm is unused by _score (only by .evaluate which we never call here)
+        adapter = get_adapter(benchmark_name, task_lm=None)
+        _BASELINE_ADAPTER_CACHE[benchmark_name] = adapter
 
-    elif benchmark_name == "hover":
-        # Label match — check if model verdict aligns with gold label.
-        # Model may say: "NOT_SUPPORTED", "not supported", "false", "refuted", etc.
-        resp_lower = response.lower()
-
-        # Determine model's verdict: check for NOT_SUPPORTED indicators first
-        # (since "supported" is a substring of "not supported")
-        not_supported_indicators = [
-            "not_supported", "not supported", "not enough", "insufficient",
-            "does not support", "doesn't support", "cannot be verified",
-            "no evidence", "contradicts", "refuted", "false", "incorrect",
-        ]
-        supported_indicators = [
-            "supported", "verified", "confirmed", "true", "correct",
-        ]
-
-        model_says_not_supported = any(ind in resp_lower for ind in not_supported_indicators)
-        model_says_supported = any(ind in resp_lower for ind in supported_indicators) and not model_says_not_supported
-
-        if answer in ("not_supported", "0"):
-            return 1.0 if model_says_not_supported else 0.0
-        else:  # answer is "supported" or "1"
-            return 1.0 if model_says_supported else 0.0
-
-    elif benchmark_name == "ifbench":
-        # Constraint satisfaction — use same evaluator as GEPA adapter
-        from gepa_mutations.benchmarks.evaluators import _check_ifbench_by_id, _check_ifbench_constraint
-        instruction_ids = getattr(example, "instruction_ids", [])
-        kwargs_list = getattr(example, "kwargs_list", [])
-        constraints = getattr(example, "constraints", [])
-
-        if not instruction_ids and not constraints:
-            return 0.0
-
-        satisfied = 0
-        total = 0
-        if instruction_ids:
-            for i, iid in enumerate(instruction_ids):
-                kw = kwargs_list[i] if i < len(kwargs_list) else None
-                if _check_ifbench_by_id(iid, kw, response):
-                    satisfied += 1
-                total += 1
-        else:
-            for constraint in constraints:
-                if _check_ifbench_constraint(constraint, response):
-                    satisfied += 1
-                total += 1
-
-        return satisfied / total if total > 0 else 0.0
-
-    elif benchmark_name == "pupa":
-        # PII leakage check
-        pii_units = getattr(example, "pii_units", [])
-        if not pii_units:
-            return 1.0
-        leaked = sum(1 for pii in pii_units if pii.lower() in response.lower())
-        leakage_score = 1.0 - (leaked / len(pii_units))
-        # Quality is harder to judge without LLM — use word overlap as proxy
-        answer_words = set(answer.split())
-        response_words = set(response.lower().split())
-        quality = len(answer_words & response_words) / max(len(answer_words), 1)
-        return (quality + leakage_score) / 2
-
-    elif benchmark_name == "livebench":
-        # Normalized string comparison
-        norm_answer = answer.strip().lower().replace(",", "").replace(" ", "")
-        norm_response = response.strip().lower().replace(",", "").replace(" ", "")
-        if norm_answer == norm_response:
-            return 1.0
-        if norm_answer in norm_response:
-            return 1.0
-        # Check for boxed answer: \boxed{...}
-        import re
-        boxed = re.findall(r'\\boxed\{([^}]+)\}', response)
-        if boxed:
-            norm_boxed = boxed[-1].strip().lower().replace(",", "").replace(" ", "")
-            if norm_boxed == norm_answer:
-                return 1.0
-        return 0.0
-
-    elif benchmark_name == "aime":
-        # Integer extraction and exact match
-        import re
-        nums = re.findall(r'\b(\d+)\b', response)
-        if nums:
-            # Take the last number (most likely the final answer)
-            predicted = int(nums[-1])
-            return 1.0 if predicted == int(answer) else 0.0
-        return 0.0
-
-    return 0.0
+    score, _feedback = adapter._score(example, response)
+    return float(score)
 
 
 def run_baseline_single(benchmark_name: str, seed: int, runs_dir: Path) -> dict:
