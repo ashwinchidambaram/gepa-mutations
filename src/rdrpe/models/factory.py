@@ -17,14 +17,10 @@ from gepa_mutations.runner.experiment import LM
 
 
 def make_executor(settings: Settings, max_tokens: int = 512) -> LM:
-    """Build the executor LM used to score candidate prompts on the minibatch.
-
-    Greedy-ish sampling (``temperature=0.0``) for stable, low-variance evaluation
-    of candidate prompts. Same endpoint as the reflector per D6.
-    """
+    """Build the executor LM used to score candidate prompts on the minibatch."""
     return LM(
         model=model_id(settings),
-        temperature=0.0,
+        temperature=0.6,
         max_tokens=max_tokens,
         **api_base_kwargs(settings),
     )

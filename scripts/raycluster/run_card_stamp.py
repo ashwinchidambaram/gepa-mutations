@@ -162,13 +162,13 @@ def run_single(
     task_lm = ClusterLM(
         base_url=INFERENCE_BASE_URL,
         model=MODEL_NAME,
-        temperature=0.6,
+        temperature=TEMPERATURE,
         max_tokens=max_tokens,
     )
     reflector_lm = ClusterLM(
         base_url=INFERENCE_BASE_URL,
         model=MODEL_NAME,
-        temperature=0.7,
+        temperature=TEMPERATURE,
         max_tokens=MAX_TOKENS_REFLECT,
     )
 

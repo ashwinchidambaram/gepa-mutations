@@ -13,7 +13,7 @@ class ModelConfig(BaseModel):
     provider: str = "ollama"
     base_url: str = "http://localhost:11434"
     model_name: str = "qwen3:8b"
-    temperature: float = 0.7
+    temperature: float = 0.6
     top_p: float = 0.95
     max_tokens: int = 1024
     timeout: float = 120.0
@@ -46,9 +46,9 @@ class StampConfig(BaseModel):
     random_seed: int = 42
 
     # Models
-    task_model: ModelConfig = ModelConfig(temperature=0.2)
-    reflector_model: ModelConfig = ModelConfig(temperature=0.7)
-    compressor_model: ModelConfig = ModelConfig(temperature=0.3)
+    task_model: ModelConfig = ModelConfig(temperature=0.6)
+    reflector_model: ModelConfig = ModelConfig(temperature=0.6)
+    compressor_model: ModelConfig = ModelConfig(temperature=0.6)
 
     # Budget
     rollout_budget_candidate_evals: int = 200
