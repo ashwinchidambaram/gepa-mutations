@@ -45,6 +45,8 @@ from config import (  # noqa: E402
     SEEDS,
     TEMPERATURE,
     TOP_P,
+    served_model_metadata,
+    verify_served_model,
 )
 
 from gepa_mutations.benchmarks.loader import load_benchmark  # noqa: E402
@@ -251,6 +253,7 @@ def run_gepa_single(benchmark_name: str, seed: int, runs_dir: Path) -> dict:
             "test_score": 0.0,
             "wall_clock_seconds": time.time() - t0,
         }
+        error_result.update(served_model_metadata())
         out_dir = runs_dir / benchmark_name / "gepa" / str(seed)
         out_dir.mkdir(parents=True, exist_ok=True)
         with open(out_dir / "result.json", "w") as f:
@@ -318,6 +321,7 @@ def run_gepa_single(benchmark_name: str, seed: int, runs_dir: Path) -> dict:
         "rollout_count": task_lm.call_count + test_lm.call_count,
         "wall_clock_seconds": wall_clock,
     }
+    result_dict.update(served_model_metadata())
 
     metrics = {
         "total_tokens": task_lm.total_tokens + reflection_lm.total_tokens + test_lm.total_tokens,
@@ -355,6 +359,9 @@ def main():
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING)
+
+    info = verify_served_model(strict=False)
+    console.print(f"[bold]Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = args.runs_dir or (PROJECT_ROOT / "runs" / MODEL_TAG)
     runs_dir.mkdir(parents=True, exist_ok=True)

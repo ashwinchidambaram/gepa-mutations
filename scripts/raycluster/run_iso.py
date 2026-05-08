@@ -47,6 +47,8 @@ from config import (  # noqa: E402
     SEEDS,
     TEMPERATURE,
     TOP_P,
+    served_model_metadata,
+    verify_served_model,
 )
 
 from iso_harness.optimizer.core import iso_compile  # noqa: E402
@@ -531,6 +533,8 @@ def run_iso_single(
         metrics["final_pool_size"] = len(ckpt.get("pool", []))
         metrics["final_top3_mean"] = ckpt.get("prev_top3_mean", 0.0)
 
+    result_dict.update(served_model_metadata())
+
     # Save results
     with open(run_dir / "result.json", "w") as f:
         json.dump(result_dict, f, indent=2)
@@ -550,6 +554,9 @@ def main():
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO)
+
+    info = verify_served_model(strict=False)
+    console.print(f"[bold]Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = args.runs_dir or (PROJECT_ROOT / "runs" / MODEL_TAG)
     runs_dir.mkdir(parents=True, exist_ok=True)

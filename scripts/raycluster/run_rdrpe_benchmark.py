@@ -35,6 +35,8 @@ from config import (  # noqa: E402
     MAX_TOKENS_QA,
     MAX_TOKENS_REFLECT,
     BENCHMARK_MAX_TOKENS,
+    served_model_metadata,
+    verify_served_model,
 )
 
 from gepa_mutations.models.cluster_lm import ClusterLM  # noqa: E402
@@ -228,6 +230,7 @@ def run_single(
             "test_example_scores": [float(s) for s in test_batch.scores],
             "wall_clock_seconds": wall_clock,
         }
+        result.update(served_model_metadata())
 
         with open(result_path, "w") as f:
             json.dump(result, f, indent=2)
@@ -248,6 +251,7 @@ def run_single(
                          "wall_clock_seconds": wall_clock, "parallel_workers": parallel},
             "test_score": 0.0, "error": str(e),
         }
+        error_result.update(served_model_metadata())
         with open(result_path, "w") as f:
             json.dump(error_result, f, indent=2)
 
@@ -261,6 +265,9 @@ def main():
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+    info = verify_served_model(strict=False)
+    logger.info(f"Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = Path("runs") / MODEL_TAG
     runs_dir.mkdir(parents=True, exist_ok=True)

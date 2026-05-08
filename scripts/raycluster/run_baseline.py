@@ -45,6 +45,8 @@ from config import (  # noqa: E402
     SEEDS,
     TEMPERATURE,
     TOP_P,
+    served_model_metadata,
+    verify_served_model,
 )
 
 # Now import benchmark infrastructure
@@ -309,6 +311,7 @@ def run_baseline_single(benchmark_name: str, seed: int, runs_dir: Path) -> dict:
         "rollout_count": len(test_set),
         "wall_clock_seconds": wall_clock,
     }
+    result.update(served_model_metadata())
 
     metrics = {
         "total_tokens": total_tokens,
@@ -341,6 +344,9 @@ def main():
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING)
+
+    info = verify_served_model(strict=False)
+    console.print(f"[bold]Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = args.runs_dir or (PROJECT_ROOT / "runs" / MODEL_TAG)
     runs_dir.mkdir(parents=True, exist_ok=True)

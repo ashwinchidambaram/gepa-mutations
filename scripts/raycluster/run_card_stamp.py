@@ -32,6 +32,8 @@ from config import (  # noqa: E402
     MODEL_TAG,
     SEEDS,
     TEMPERATURE,
+    served_model_metadata,
+    verify_served_model,
 )
 
 from gepa_mutations.benchmarks.loader import load_benchmark  # noqa: E402
@@ -271,6 +273,7 @@ def run_single(
         "wall_clock_seconds": wall_clock,
         "beta_final": result.beta_state.global_beta if result else None,
     }
+    result_dict.update(served_model_metadata())
 
     # Save result
     with open(result_path, "w") as f:
@@ -301,6 +304,9 @@ def main():
         help="Parallel workers for batch evaluation",
     )
     args = parser.parse_args()
+
+    info = verify_served_model(strict=False)
+    logger.info(f"Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = Path("runs") / MODEL_TAG
     logger.info(f"Method: card_stamp (workers={args.parallel})")

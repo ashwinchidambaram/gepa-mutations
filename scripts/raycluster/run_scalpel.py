@@ -42,6 +42,8 @@ from config import (  # noqa: E402
     MODEL_NAME,
     MODEL_TAG,
     SEEDS,
+    served_model_metadata,
+    verify_served_model,
 )
 
 from gepa_mutations.benchmarks.evaluators import get_adapter  # noqa: E402
@@ -214,6 +216,7 @@ def run_scalpel_single(
             "test_score": 0.0,
             "wall_clock_seconds": time.time() - t0,
         }
+        error_result.update(served_model_metadata())
         out_dir = runs_dir / benchmark_name / method_dir / str(seed)
         out_dir.mkdir(parents=True, exist_ok=True)
         with open(out_dir / "result.json", "w") as f:
@@ -312,6 +315,7 @@ def run_scalpel_single(
             "surrogate_enabled": bool(getattr(optimizer.surrogate, "enabled", False)),
         },
     }
+    result_dict.update(served_model_metadata())
 
     last_usage = task_lm._last_usage
     total_input = last_usage.prompt_tokens if last_usage else 0
@@ -360,6 +364,9 @@ def main():
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING)
+
+    info = verify_served_model(strict=False)
+    console.print(f"[bold]Served model: {info.get('id')} (max_len={info.get('max_model_len')})")
 
     runs_dir = args.runs_dir or (PROJECT_ROOT / "runs" / MODEL_TAG)
     runs_dir.mkdir(parents=True, exist_ok=True)
