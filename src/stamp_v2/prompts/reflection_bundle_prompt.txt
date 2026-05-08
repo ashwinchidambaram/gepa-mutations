@@ -1,0 +1,50 @@
+You are optimizing a prompt by proposing instruction bundles.
+
+You will receive:
+1. The current prompt
+2. A batch of task examples
+3. The model outputs
+4. Evaluator feedback
+5. Failure clusters
+
+Your job is not to rewrite the full prompt.
+
+Propose small instruction bundles that target recurring failure clusters.
+
+Important:
+- A bundle may contain multiple related instructions.
+- The instructions should work together.
+- Do not assume each instruction is useful independently.
+- Prefer bundles that address a clear failure cluster.
+- Avoid repeating existing instructions.
+- Include different styles when useful: terse, natural, structured, or exemplar-based.
+- Do not over-compress. Natural instructions are allowed if they are likely to activate better behavior.
+- Return valid JSON only.
+
+Return 2 to 3 bundles.
+
+Each bundle must use this schema:
+
+[
+  {
+    "bundle_name": "...",
+    "failure_cluster": "...",
+    "style": "terse | natural | structured | exemplar",
+    "rationale": "...",
+    "patches": [
+      {
+        "patch": "...",
+        "failure_mode": "...",
+        "scope": "general | task_specific | formatting | reasoning | retrieval | safety",
+        "style": "terse | natural | structured | exemplar",
+        "estimated_token_cost": integer,
+        "risk": "low | medium | high"
+      }
+    ]
+  }
+]
+
+Keep each bundle reasonably compact.
+Do not include more than 4 patches per bundle.
+
+CRITICAL: Return ONLY the JSON array. No explanation, no markdown, no code blocks. Just the raw JSON array starting with [ and ending with ].

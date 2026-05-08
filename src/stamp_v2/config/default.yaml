@@ -1,0 +1,61 @@
+experiment_name: stamp_v2_mvp
+random_seed: 42
+
+task_model:
+  provider: ollama
+  base_url: http://localhost:11434
+  model_name: qwen3:8b
+  temperature: 0.2
+  top_p: 0.9
+  max_tokens: 512
+
+reflector_model:
+  provider: ollama
+  base_url: http://localhost:11434
+  model_name: qwen3:8b
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 1024
+
+compressor_model:
+  provider: ollama
+  base_url: http://localhost:11434
+  model_name: qwen3:8b
+  temperature: 0.3
+  top_p: 0.9
+  max_tokens: 1024
+
+rollout_budget_candidate_evals: 200
+max_candidate_evals_per_round: 3
+
+diagnostic_batch_size: 16
+validation_batch_size: 64
+
+num_bundles_per_reflection: 3
+max_patches_per_bundle: 4
+max_bundles_to_validate_per_round: 1
+
+bundle_utility_threshold: 0.0005
+min_delta_score: 0.005
+diagnostic_min_examples_improved: 2
+diagnostic_max_examples_regressed: 1
+
+diagnostic:
+  use_confidence_screening: true
+  bootstrap_samples: 500
+  bootstrap_alpha: 0.10
+  min_confidence_delta: 0.0
+
+token_budget_targets: [64, 128, 256, 512, 1024]
+budget_penalty: 0.001
+ucb_alpha: 0.2
+
+final_delta: 0.02
+max_prompt_tokens: 1024
+
+compression:
+  enabled: false
+
+seed_prompt:
+  - "Answer accurately."
+  - "Follow all explicit constraints."
