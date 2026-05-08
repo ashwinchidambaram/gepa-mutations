@@ -125,7 +125,7 @@ def run_single(
     executor_lm = ClusterLM(
         base_url=INFERENCE_BASE_URL,
         model=MODEL_NAME,
-        temperature=0.0,
+        temperature=TEMPERATURE,
         max_tokens=max_tokens,
     )
     reflector_lm = ClusterLM(
@@ -186,7 +186,7 @@ def run_single(
         test_lm = ClusterLM(
             base_url=INFERENCE_BASE_URL,
             model=MODEL_NAME,
-            temperature=0.0,
+            temperature=TEMPERATURE,
             max_tokens=max_tokens,
         )
         test_tracked = TrackedLM(test_lm, collector, role="task")

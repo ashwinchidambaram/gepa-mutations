@@ -358,7 +358,7 @@ def run_single(
     test_lm = ClusterLM(
         base_url=INFERENCE_BASE_URL,
         model=MODEL_NAME,
-        temperature=0.0,
+        temperature=TEMPERATURE,
         max_tokens=max_tokens,
     )
     test_adapter = get_adapter(benchmark_name, task_lm=test_lm, parallel_workers=16)
