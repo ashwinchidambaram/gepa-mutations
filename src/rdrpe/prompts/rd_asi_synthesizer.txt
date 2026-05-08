@@ -28,11 +28,19 @@ Synthesize TWO textual gradients:
   Reflector can act on. Reference specific input properties when possible
   ("the question requires comparing two entities", "the instruction includes
   a JSON-format constraint", etc.). Avoid generic platitudes. Under 150 words.
+  CRITICAL: If the evaluator_feedback indicates the model produced the WRONG
+  OUTPUT FORMAT or WRONG LABELS (e.g., "Refuted" instead of "NOT_SUPPORTED"),
+  you MUST explicitly state the exact valid output labels/format the evaluator
+  expects. This is the #1 cause of score=0 — format mismatch, not reasoning
+  failure.
 
 - rate_gradient: which spans of the candidate prompt contributed nothing to
   the success of the best trace and could be safely pruned. Quote or
   paraphrase the specific spans. Distinguish them from the high-leverage
   spans you would NOT prune. Under 150 words.
+  IMPORTANT: NEVER flag output-format instructions (e.g., "respond with
+  SUPPORTED or NOT_SUPPORTED") as filler. These are load-bearing even if they
+  look simple — the evaluator requires exact label strings.
 
 Output contract — read carefully, your response will be rejected if you
 deviate:

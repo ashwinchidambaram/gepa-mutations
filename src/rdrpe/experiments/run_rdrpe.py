@@ -37,7 +37,7 @@ from typing import Any
 
 from gepa_mutations.benchmarks.evaluators import get_adapter
 from gepa_mutations.benchmarks.loader import load_benchmark
-from gepa_mutations.config import Settings, api_base_kwargs, model_id
+from gepa_mutations.config import Settings, api_base_kwargs, model_id, model_tag as get_model_tag
 from gepa_mutations.metrics.collector import MetricsCollector
 from gepa_mutations.metrics.tracked_lm import TrackedLM
 from rdrpe.config import RDRPEConfig
@@ -130,6 +130,15 @@ def _stratify_key_for(benchmark: str):
     if benchmark == "ifbench":
         from rdrpe.data.ifbench import stratify_key
         return stratify_key
+    if benchmark == "hover":
+        from rdrpe.data.hover import stratify_key
+        return stratify_key
+    if benchmark == "pupa":
+        from rdrpe.data.pupa import stratify_key
+        return stratify_key
+    if benchmark == "livebench":
+        from rdrpe.data.livebench import stratify_key
+        return stratify_key
     raise ValueError(f"Unknown benchmark for stratify_key: {benchmark}")
 
 
@@ -145,8 +154,14 @@ def run_rdrpe(
     budget_from: Path | str | None = None,
     run_dir: Path | str | None = None,
     config_yaml: Path | str | None = None,
+    parallel_workers: int = 1,
 ) -> dict[str, Any]:
     """Run RDRPE end-to-end and emit a canonical ``result.json``.
+
+    Args:
+        parallel_workers: Number of threads for per-example evaluation.
+            Default 1 preserves sequential behavior. Values > 1 dispatch
+            evaluation via ThreadPoolExecutor for wall-clock speedup.
 
     Returns the canonical result dict (also written to disk).
     """
@@ -200,6 +215,7 @@ def run_rdrpe(
         seed=seed,
         run_dir=run_dir_path,
         collector=collector,
+        parallel_workers=parallel_workers,
     )
 
     t0 = time.time()
@@ -248,8 +264,9 @@ def run_rdrpe(
                 "api_base", "unknown"
             ),
             "model": model_id(settings),
+            "model_tag": get_model_tag(settings),
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "wall_clock_seconds": wall_clock_seconds,
+            "seed_prompt": config.seed_prompt,
             "seed_prompt_token_count": count_tokens(config.seed_prompt),
             # RDRPE-specific metadata (Phase 9 reporter must tolerate
             # absence of these on the GEPA side):
@@ -257,7 +274,9 @@ def run_rdrpe(
             "stop_reason": opt_result.stop_reason,
             "total_generations": opt_result.total_generations,
         },
+        "test_score": final_test_accuracy,
         "final_test_accuracy": final_test_accuracy,
+        "best_prompt": final_prompt_text,
         "final_prompt": final_prompt_text,
         "final_prompt_token_count": count_tokens(final_prompt_text),
         "total_tokens_used": total_tokens,
@@ -268,6 +287,8 @@ def run_rdrpe(
             "reflection_output": collector.reflection_output_tokens,
         },
         "val_score": val_score,
+        "test_example_scores": [float(s) for s in test_batch.scores],
+        "wall_clock_seconds": wall_clock_seconds,
     }
 
     out_path = run_dir_path / "result.json"
@@ -300,7 +321,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--benchmark",
         required=True,
-        choices=["hotpotqa", "ifbench"],
+        choices=["hotpotqa", "ifbench", "hover", "pupa", "livebench"],
         help="Benchmark to run RDRPE on.",
     )
     parser.add_argument(

@@ -13,6 +13,11 @@ Level A — rhetorical):
   parent that the `utility_gradient` identifies as driving correctness —
   concrete directives, semantic anchors, constraint definitions.
 - DROP every span the `rate_gradient` flags as filler in EITHER parent.
+- NEVER DROP output-format instructions that specify exact labels the evaluator
+  expects (e.g., "SUPPORTED"/"NOT_SUPPORTED", "Yes"/"No", etc.). These are
+  LOAD-BEARING — the evaluator does exact string matching on these labels.
+  Always include them in the merged prompt, preferring the accuracy-strong
+  parent's version if they differ.
 - Do NOT concatenate. Do NOT preserve both parents in full. The merge is a
   graft, not a union.
 - Refuse to invent new rules that neither parent contains; this is a

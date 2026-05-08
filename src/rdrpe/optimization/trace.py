@@ -29,6 +29,7 @@ class ExecutionTrace:
     input_tokens: int
     output_tokens: int
     stratum: str
+    feedback: str = ""
 
     def to_jsonl_row(self) -> str:
         """Serialize as a single JSONL line (no trailing newline)."""

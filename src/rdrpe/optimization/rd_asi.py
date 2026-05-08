@@ -95,13 +95,16 @@ def _load_template() -> str:
 
 
 def _format_trace_block(t: ExecutionTrace) -> str:
-    return (
+    block = (
         f"input:\n{t.input}\n\n"
         f"raw_output:\n{t.raw_output}\n\n"
         f"score: {t.score:.3f}\n"
         f"stratum: {t.stratum}\n"
         f"input_tokens: {t.input_tokens} | output_tokens: {t.output_tokens}\n"
     )
+    if t.feedback:
+        block += f"\nevaluator_feedback:\n{t.feedback}\n"
+    return block
 
 
 def _build_prompt(candidate: PromptCandidate, best: ExecutionTrace, worst: ExecutionTrace) -> str:

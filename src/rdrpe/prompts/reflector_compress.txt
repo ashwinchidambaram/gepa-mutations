@@ -9,6 +9,11 @@ Level A — rhetorical):
   directives, semantic anchors, structural markers, constraint definitions,
   and any token the `utility_gradient` flags as load-bearing. Do NOT
   paraphrase, reorder, or "improve" sections that are already working.
+- NEVER REMOVE OR MODIFY output-format instructions that specify exact labels
+  the evaluator expects (e.g., "SUPPORTED"/"NOT_SUPPORTED", "Yes"/"No", etc.).
+  These are LOAD-BEARING — the evaluator does exact string matching on these
+  labels. If the utility_gradient says the model produced wrong labels, ADD
+  or STRENGTHEN (never remove) the format instruction.
 - ONLY ADD a new instruction if the `utility_gradient` describes a REPEATING
   failure mode — a pattern visible across multiple inputs, not a single
   example. Refuse to over-generalize from one bad rollout. When in doubt,

@@ -88,6 +88,7 @@ class RDRPEOptimizer:
         seed: int,
         run_dir: Path | str,
         collector: MetricsCollector | None = None,
+        parallel_workers: int = 1,
     ) -> None:
         # Phase 8: optional shared collector so the runner can charge
         # post-loop test-set evaluation tokens against the same counter
@@ -101,7 +102,9 @@ class RDRPEOptimizer:
             reflector_lm, self._collector, role="reflection"
         )
 
-        self._evaluator = EvaluatorRunner(benchmark, self._tracked_executor)
+        self._evaluator = EvaluatorRunner(
+            benchmark, self._tracked_executor, parallel_workers=parallel_workers
+        )
         self._sampler = StratifiedMinibatchSampler(
             dataset, stratify_key, minibatch_size, seed
         )

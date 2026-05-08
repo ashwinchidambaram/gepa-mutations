@@ -41,8 +41,30 @@ _COMPRESS_TEMPLATE_PATH = _PROMPT_DIR / "reflector_compress.txt"
 _MERGE_TEMPLATE_PATH = _PROMPT_DIR / "reflector_merge.txt"
 
 _FENCE_RE = re.compile(
-    r"<<<NEW_PROMPT>>>(.*?)<<<END>>>",
+    r"<<<\s*NEW_PROMPT\s*>>>(.*?)<<<\s*END\s*>>>",
     flags=re.DOTALL,
+)
+
+# Fallback patterns for models that deviate from strict markers:
+# 1. Backtick-wrapped markers: ```NEW_PROMPT``` ... ```END```
+_BACKTICK_FENCE_RE = re.compile(
+    r"```\s*NEW_PROMPT\s*```(.*?)```\s*END\s*```",
+    flags=re.DOTALL,
+)
+# 2. Markdown code block containing the prompt (no markers at all)
+_MARKDOWN_BLOCK_RE = re.compile(
+    r"```(?:text|prompt)?\s*\n(.*?)```",
+    flags=re.DOTALL,
+)
+# 3. XML-style tags: <NEW_PROMPT>...</NEW_PROMPT> or <prompt>...</prompt>
+_XML_PROMPT_RE = re.compile(
+    r"<(?:NEW_PROMPT|new_prompt|prompt)>(.*?)</(?:NEW_PROMPT|new_prompt|prompt)>",
+    flags=re.DOTALL,
+)
+# 4. Quoted block after "New prompt:" or "Here is the new prompt:" header
+_HEADER_BLOCK_RE = re.compile(
+    r"(?:(?:new|revised|compressed|merged|updated)\s+prompt|here\s+is\s+the\s+(?:new|revised|compressed|merged)\s+prompt)\s*:?\s*\n+(.*)",
+    flags=re.DOTALL | re.IGNORECASE,
 )
 
 _STRICT_RETRY_PREFIX = (
@@ -53,12 +75,89 @@ _STRICT_RETRY_PREFIX = (
 
 
 def _extract_new_prompt(raw: str) -> str | None:
-    """Return the text between ``<<<NEW_PROMPT>>>`` and ``<<<END>>>``, or None."""
+    """Return the text between ``<<<NEW_PROMPT>>>`` and ``<<<END>>>`` (or fallbacks).
+
+    Tries multiple extraction strategies in priority order to handle models
+    that deviate from the exact marker contract:
+    1. Canonical <<<NEW_PROMPT>>>...<<<END>>> (with optional whitespace)
+    2. Backtick-wrapped markers: ```NEW_PROMPT``` ... ```END```
+    3. XML-style tags: <NEW_PROMPT>...</NEW_PROMPT> or <prompt>...</prompt>
+    4. Markdown code block: ```text\\n...``` or ```prompt\\n...```
+    5. Header-based: "New prompt:\\n..." (takes everything after the header)
+    6. Last resort: if response has no preamble/commentary indicators and looks
+       like a bare prompt (no JSON, no explanation markers), use the whole text.
+    """
+    # Strategy 1: canonical markers (with flexible whitespace)
     m = _FENCE_RE.search(raw)
-    if not m:
-        return None
-    text = m.group(1).strip()
-    return text or None
+    if m:
+        text = m.group(1).strip()
+        if text:
+            return text
+
+    # Strategy 2: backtick-wrapped markers
+    m = _BACKTICK_FENCE_RE.search(raw)
+    if m:
+        text = m.group(1).strip()
+        if text:
+            return text
+
+    # Strategy 3: XML-style tags
+    m = _XML_PROMPT_RE.search(raw)
+    if m:
+        text = m.group(1).strip()
+        if text:
+            return text
+
+    # Strategy 4: markdown code block
+    m = _MARKDOWN_BLOCK_RE.search(raw)
+    if m:
+        text = m.group(1).strip()
+        if text:
+            return text
+
+    # Strategy 5: header-based extraction
+    m = _HEADER_BLOCK_RE.search(raw)
+    if m:
+        text = m.group(1).strip()
+        # Strip trailing commentary lines (common LLM epilog patterns)
+        text = re.split(
+            r"\n\s*(?:---+|Hope this|Let me know|Note:|I hope|This should)",
+            text,
+            maxsplit=1,
+        )[0].strip()
+        if text and len(text) > 10:
+            return text
+
+    # Strategy 6: bare prompt detection — if the raw response doesn't contain
+    # any obvious meta-commentary patterns and is reasonable length, treat the
+    # whole thing as the prompt. This handles models that simply emit the prompt
+    # without any markers or preamble.
+    stripped = raw.strip()
+    meta_indicators = [
+        "sure,", "here is", "here's", "certainly", "i'll", "i will",
+        "let me", "of course", "happy to", "<<<", "```",
+        "note:", "explanation:", "the above", "this prompt",
+    ]
+    has_meta = any(stripped.lower().startswith(ind) for ind in meta_indicators)
+    # Also reject if it looks like JSON (RD-ASI output leaked) or is too short
+    if (
+        not has_meta
+        and not stripped.startswith("{")
+        and not stripped.startswith("[")
+        and len(stripped) > 20
+        and "\n" not in stripped[:50]  # Prose intro usually has early newlines
+    ):
+        # Heuristic: if the text reads like an instruction/system prompt
+        # (starts with imperative verb or "You are"), accept it
+        prompt_starters = [
+            "you are", "you're", "as a", "given", "analyze", "determine",
+            "evaluate", "classify", "answer", "respond", "for each",
+            "read the", "consider", "your task", "instructions:",
+        ]
+        if any(stripped.lower().startswith(s) for s in prompt_starters):
+            return stripped
+
+    return None
 
 
 def _new_candidate(
